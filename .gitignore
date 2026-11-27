@@ -1,0 +1,59 @@
+# Build outputs & compiled binaries
+build/
+out/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+*.obj
+*.o
+*.ilk
+*.pdb
+*.iobj
+*.ipdb
+*.tlog
+*.exp
+*.idb
+*.lastbuildstate
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.sln
+*.slnx
+x64/
+Win32/
+
+# Android / Gradle / Kotlin
+.gradle/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+captures/
+local.properties
+*.iml
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# IDE & OS
+.idea/
+.vscode/
+.vs/
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Logs & temporary dumps
+*.log
+*.tmp
+adbLongLog.txt
+hs_err_pid*.log

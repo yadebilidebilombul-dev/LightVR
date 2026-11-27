@@ -1,0 +1,465 @@
+# Android Camera2 High-Speed Capture — Implementation Cheat Sheet
+
+## 1. Device-specific facts
+
+The target Xiaomi device exposes **Constrained High-Speed Video** through the standard Camera2 API.
+
+For the main rear camera (`camera 0`):
+
+* `LENS_FACING = BACK`
+* `SENSOR_ORIENTATION = 90`
+* Normal Camera2 AE FPS ranges only go up to **30 FPS**.
+* High-speed mode separately exposes:
+
+  * **1280×720 @ 30–120 FPS**
+  * **1280×720 @ 120 FPS**
+* Therefore, do **not** conclude that the camera is limited to 30 FPS by looking only at `CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES`.
+* The relevant capability is `CONSTRAINED_HIGH_SPEED_VIDEO`.
+
+Source dump confirms the high-speed configuration: `1280 720 30 120`, `1280 720 120`. 
+
+---
+
+# 2. Camera selection
+
+### Do this
+
+Use:
+
+```java
+CameraManager.getCameraIdList()
+```
+
+For every camera ID:
+
+```java
+CameraCharacteristics characteristics =
+    cameraManager.getCameraCharacteristics(cameraId);
+```
+
+Select the camera where:
+
+```java
+CameraCharacteristics.LENS_FACING
+    == CameraCharacteristics.LENS_FACING_BACK
+```
+
+If multiple rear cameras exist, **do not blindly assume the first BACK camera is the desired one**.
+
+For this device, the dump identifies `camera 0` as:
+
+```text
+Facing: Back
+Orientation: 90
+```
+
+
+
+If the existing application already has a known camera-ID mapping, preserve that mapping rather than changing camera selection unnecessarily.
+
+---
+
+# 3. Do NOT use the normal FPS list to determine maximum FPS
+
+### Do NOT rely on
+
+```java
+CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES
+```
+
+as the sole source of available FPS.
+
+For the main camera it reports normal ranges ending at 30 FPS:
+
+```text
+10-10
+15-15
+15-20
+14-30
+```
+
+
+
+This does **not** mean that 120 FPS is unavailable.
+
+### Instead use
+
+```java
+SCALER_STREAM_CONFIGURATION_MAP
+```
+
+then:
+
+```java
+getHighSpeedVideoSizes()
+```
+
+and:
+
+```java
+getHighSpeedVideoFpsRangesForSize(size)
+```
+
+---
+
+# 4. Select the high-speed resolution
+
+For the target device, select:
+
+```text
+1280 × 720
+```
+
+Do not attempt to force:
+
+```text
+1920 × 1080 @ 120
+```
+
+unless the device explicitly reports that exact high-speed configuration.
+
+The provided HAL dump explicitly reports:
+
+```text
+1280 × 720
+30–120 FPS
+120 FPS
+```
+
+
+
+Therefore the first target configuration should be:
+
+```text
+1280×720 @ 120 FPS
+```
+
+---
+
+# 5. Find the 120 FPS range dynamically
+
+Do not hardcode `120 FPS` without checking the camera characteristics.
+
+For `1280×720`:
+
+```java
+Range<Integer>[] fpsRanges =
+    streamConfigurationMap
+        .getHighSpeedVideoFpsRangesFor(size);
+```
+
+Find the range containing/representing:
+
+```text
+120
+```
+
+Prefer an explicitly reported:
+
+```text
+120–120
+```
+
+range when available.
+
+The device reports both a `30–120` high-speed range and a `120–120` configuration. 
+
+---
+
+# 6. Use the High-Speed Camera2 session
+
+This is the critical part.
+
+### Do NOT use
+
+```java
+createCaptureSession(...)
+```
+
+for the 120 FPS high-speed stream.
+
+### Use
+
+```java
+cameraDevice.createConstrainedHighSpeedCaptureSession(...)
+```
+
+The session type must be:
+
+```java
+CameraConstrainedHighSpeedCaptureSession
+```
+
+The device exposes the corresponding high-speed capability. The dump explicitly contains `CONSTRAINED_HIGH_SPEED_VIDEO`. 
+
+---
+
+# 7. Use an appropriate output Surface
+
+For computer vision / VIO, prefer an `ImageReader` rather than JPEG encoding if the processing pipeline can consume YUV.
+
+Do not unnecessarily encode every frame to JPEG and decode it again.
+
+---
+
+# 8. Capture request
+
+Create the request using:
+
+```java
+CameraDevice.TEMPLATE_RECORD
+```
+
+Add the selected high-speed output Surface.
+
+Set:
+
+```java
+CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE
+```
+
+to the selected 120 FPS range.
+
+Conceptually:
+
+```text
+TEMPLATE_RECORD
+      +
+1280×720 Surface
+      +
+AE_TARGET_FPS_RANGE = 120..120
+```
+
+Do not use a normal preview template and assume that setting `AE_TARGET_FPS_RANGE = 120` magically activates high-speed capture.
+
+---
+
+# 9. Convert the request into a high-speed burst
+
+After creating the high-speed session, use:
+
+```java
+createHighSpeedRequestList(...)
+```
+
+Then start it using:
+
+```java
+setRepeatingBurst(...)
+```
+
+The required flow is:
+
+```text
+CaptureRequest.Builder
+        ↓
+builder.build()
+        ↓
+createHighSpeedRequestList()
+        ↓
+setRepeatingBurst()
+```
+
+Do not replace this with an ordinary:
+
+```java
+setRepeatingRequest()
+```
+
+for the constrained high-speed session.
+
+---
+
+# 10. Complete capture pipeline
+
+The intended implementation path is:
+
+```text
+CameraManager
+    ↓
+getCameraIdList()
+    ↓
+find rear camera / camera 0
+    ↓
+getCameraCharacteristics()
+    ↓
+SCALER_STREAM_CONFIGURATION_MAP
+    ↓
+getHighSpeedVideoSizes()
+    ↓
+select 1280×720
+    ↓
+getHighSpeedVideoFpsRangesForSize()
+    ↓
+select 120 FPS
+    ↓
+openCamera()
+    ↓
+ImageReader 1280×720
+    ↓
+createConstrainedHighSpeedCaptureSession()
+    ↓
+TEMPLATE_RECORD
+    ↓
+CONTROL_AE_TARGET_FPS_RANGE = 120..120
+    ↓
+createHighSpeedRequestList()
+    ↓
+setRepeatingBurst()
+    ↓
+ImageReader receives frames
+```
+
+---
+
+# 11. Verify real FPS instead of trusting the requested FPS
+
+Requesting:
+
+```text
+120 FPS
+```
+
+is not sufficient.
+
+Measure actual frame timestamps from the received frames.
+
+For example:
+
+```text
+frame N timestamp
+frame N+1 timestamp
+frame N+2 timestamp
+...
+```
+
+Calculate:
+
+```text
+FPS ≈ 1 / average(frame_interval)
+```
+
+Expected interval:
+
+```text
+120 FPS ≈ 8.33 ms/frame
+```
+
+The application should report the **actual received FPS**, not simply display `120` because 120 was requested.
+
+---
+
+
+---
+
+# 14. Do not mix normal and high-speed configuration paths
+
+### Bad approach
+
+```text
+get normal FPS ranges
+→ see 30 FPS
+→ manually request 120
+```
+
+This will not activate the device's high-speed pipeline.
+
+### Correct approach
+
+```text
+getHighSpeedVideoSizes()
+→ getHighSpeedVideoFpsRangesForSize()
+→ createConstrainedHighSpeedCaptureSession()
+→ createHighSpeedRequestList()
+→ setRepeatingBurst()
+```
+
+---
+
+# 15. Do not assume Xiaomi's normal Camera app capabilities are the Camera2 API
+
+The Xiaomi stock Camera application may use vendor-specific functionality.
+
+The dump also contains Xiaomi/vendor-specific metadata keys and configurations.
+
+However, **do not use vendor-specific Xiaomi APIs merely to obtain 120 FPS**.
+
+The target 120 FPS mode is already exposed through the standard Camera2 high-speed API.
+
+Therefore:
+
+```text
+Standard Camera2
+        ↓
+CONSTRAINED_HIGH_SPEED_VIDEO
+        ↓
+1280×720 @ 120
+```
+
+should be implemented first.
+
+Vendor-specific APIs are unnecessary unless a later requirement cannot be satisfied through standard Camera2.
+
+---
+
+# 16. First validation stage
+make the application do only this:
+
+```text
+1. Select main rear camera.
+2. Discover high-speed sizes.
+3. Discover high-speed FPS ranges.
+4. Select 1280×720 @ 120.
+5. Start constrained high-speed session.
+6. Receive ImageReader frames.
+7. Print actual FPS.
+8. Print frame timestamps.
+```
+
+Expected result:
+
+```text
+Resolution: 1280×720
+Requested FPS: 120
+Actual FPS: approximately 120
+Frame interval: approximately 8.33 ms
+```
+
+Only after this works should the frames be connected to the VIO/SLAM pipeline.
+
+---
+
+
+# 18. Main traps to avoid
+
+| Do this                                      | Do NOT do this                                 |
+| -------------------------------------------- | ---------------------------------------------- |
+| `getHighSpeedVideoSizes()`                   | Only inspect normal FPS ranges                 |
+| `getHighSpeedVideoFpsRangesForSize()`        | Assume 30 FPS is the camera maximum            |
+| `createConstrainedHighSpeedCaptureSession()` | Use ordinary `createCaptureSession()`          |
+| `TEMPLATE_RECORD`                            | Treat normal preview as high-speed mode        |
+| `createHighSpeedRequestList()`               | Use ordinary repeating request                 |
+| `setRepeatingBurst()`                        | Use `setRepeatingRequest()`                    |
+| `1280×720 @ 120`                             | Force 1080p120 without capability confirmation |
+| Preserve native timestamps                   | Synchronize using arrival time                 |
+| Measure actual FPS                           | Assume requested FPS == actual FPS             |
+| YUV/ImageReader for CV                       | JPEG encode/decode unnecessarily               |
+| Keep coordinate systems explicit             | Mix sensor/display/VIO rotations               |
+
+### The key fact to remember
+
+**30 FPS in `CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES` does not contradict 120 FPS on this Xiaomi.**
+
+The 30 FPS list describes the **normal capture path**.
+
+The 120 FPS configuration lives in the **constrained high-speed path**:
+
+```text
+1280×720
+    ↓
+High-Speed Camera2
+    ↓
+120 FPS
+```
+
+That is the path the implementation must activate.  

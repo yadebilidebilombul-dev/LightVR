@@ -1,0 +1,18 @@
+{
+  "jsonid": "input_profile",
+  "controller_type": "generic_controller",
+  "device_class": "controller",
+  "input_bindingui_mode": "none",
+  "input_sources": [
+    {
+      "source": "button",
+      "inputs": [
+        {
+          "input": "/input/button/click",
+          "type": "bool",
+          "require_click": true
+        }
+      ]
+    }
+  ]
+}

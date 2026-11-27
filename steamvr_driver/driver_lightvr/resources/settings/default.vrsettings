@@ -1,0 +1,17 @@
+{
+  "driver_lightvr": {
+    "enable": true,
+    "serial_number": "LightVR-0001",
+    "model_number": "LightVR-HMD"
+  },
+  "lightvr_display": {
+    "window_x": 0,
+    "window_y": 0,
+    "window_width": 1080,
+    "window_height": 2400,
+    "render_width": 1080,
+    "render_height": 2400,
+    "stream_width": 1080,
+    "stream_height": 2400
+  }
+}

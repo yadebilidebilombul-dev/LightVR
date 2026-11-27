@@ -1,0 +1,12 @@
+{
+  "jsonid": "input_profile",
+  "controller_type": "generic_hmd",
+  "device_class": "hmd",
+  "input_bindingui_mode": "none",
+  "input_sources": [
+    {
+      "source": "hmd",
+      "inputs": []
+    }
+  ]
+}

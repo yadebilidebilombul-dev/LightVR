@@ -1,0 +1,16 @@
+{
+  "jsonid": "vrresources",
+  "status": "ready",
+  "resources": {
+    "driver_name": "lightvr",
+    "driver_prefix": "lightvr",
+    "icon": "icon.png",
+    "hmd": [
+      {
+        "model": "LightVR HMD",
+        "device_class": "HMD",
+        "input_profile": "{lightvr}/input/lightvr_profile.json"
+      }
+    ]
+  }
+}
