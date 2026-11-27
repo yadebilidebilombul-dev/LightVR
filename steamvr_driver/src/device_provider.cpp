@@ -2,10 +2,17 @@
 #include "device_provider.h"
 
 #include "driverlog.h"
+#include "config/driver_config.h"
 
 vr::EVRInitError LightVRDeviceProvider::Init(vr::IVRDriverContext *pDriverContext)
 {
     VR_INIT_SERVER_DRIVER_CONTEXT(pDriverContext);
+
+    const auto cfg = lightvr::LoadDriverConfig();
+    if (!cfg.enable) {
+        DriverLog("LightVR driver disabled in settings.");
+        return vr::VRInitError_Driver_Failed;
+    }
 
     hmd_device_ = std::make_unique<LightVRHmdDriver>();
 
@@ -19,18 +26,20 @@ vr::EVRInitError LightVRDeviceProvider::Init(vr::IVRDriverContext *pDriverContex
         return vr::VRInitError_Driver_Unknown;
     }
 
-    // Add controller device
-    controller_device_ = std::make_unique<LightVRControllerDriver>();
-    if (!vr::VRServerDriverHost()->TrackedDeviceAdded(
-            controller_device_->GetSerialNumber(),
-            vr::TrackedDeviceClass_Controller,
-            controller_device_.get()))
-    {
-        DriverLog("Failed to create LightVR Controller!");
-        // Continue anyway - controller is optional
+    if (cfg.enableControllers) {
+        controller_device_ = std::make_unique<LightVRControllerDriver>();
+        if (!vr::VRServerDriverHost()->TrackedDeviceAdded(
+                controller_device_->GetSerialNumber(),
+                vr::TrackedDeviceClass_Controller,
+                controller_device_.get()))
+        {
+            DriverLog("Failed to create LightVR Controller!");
+        }
+    } else {
+        DriverLog("LightVR controller device disabled by default (enable_controllers=false).");
     }
 
-    DriverLog("LightVR driver initialized with HMD and controller support.");
+    DriverLog("LightVR driver initialized (HMD ready, controllers=%s).", cfg.enableControllers ? "on" : "off");
     return vr::VRInitError_None;
 }
 

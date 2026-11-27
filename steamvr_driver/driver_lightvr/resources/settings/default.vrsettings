@@ -2,16 +2,31 @@
   "driver_lightvr": {
     "enable": true,
     "serial_number": "LightVR-0001",
-    "model_number": "LightVR-HMD"
+    "model_number": "LightVR-HMD",
+    "enable_controllers": false,
+    "ipd_mm": 63.0
   },
   "lightvr_display": {
     "window_x": 0,
     "window_y": 0,
-    "window_width": 1080,
-    "window_height": 2400,
-    "render_width": 1080,
-    "render_height": 2400,
-    "stream_width": 1080,
-    "stream_height": 2400
+    "window_width": 2400,
+    "window_height": 1080,
+    "render_width": 1200,
+    "render_height": 1080,
+    "render_scale": 1.0,
+    "stream_width_override": 0,
+    "stream_height_override": 0,
+    "target_fps": 90
+  },
+  "lightvr_stream": {
+    "prefer_codec": "auto",
+    "usb_bitrate_kbps": 30000,
+    "wifi_bitrate_kbps": 15000,
+    "jpeg_quality": 75,
+    "discovery_port": 4049,
+    "udp_port": 4050,
+    "adb_tcp_port": 4048,
+    "adb_exe_path": "",
+    "enable_adb_watchdog": true
   }
 }

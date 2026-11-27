@@ -22,6 +22,11 @@ Testing/
 *.vcxproj.user
 *.sln
 *.slnx
+*.lib
+!steamvr_driver/nvenc/Lib/**/*.lib
+*.dll
+*.exe
+steamvr_driver/driver_lightvr/bin/
 x64/
 Win32/
 
