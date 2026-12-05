@@ -64,6 +64,7 @@ DriverConfig LoadDriverConfig() {
     cfg.modelNumber = ReadStringOr(kDriverSec, "model_number", cfg.modelNumber);
     cfg.enableControllers = ReadBoolOr(kDriverSec, "enable_controllers", cfg.enableControllers);
     cfg.ipdMm = std::clamp(ReadFloatOr(kDriverSec, "ipd_mm", cfg.ipdMm), 50.0f, 80.0f);
+    cfg.headModel = ReadBoolOr(kDriverSec, "head_model", cfg.headModel);
 
     cfg.windowX = ReadIntOr(kDispSec, "window_x", cfg.windowX);
     cfg.windowY = ReadIntOr(kDispSec, "window_y", cfg.windowY);

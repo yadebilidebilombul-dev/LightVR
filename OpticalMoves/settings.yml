@@ -1,0 +1,26 @@
+%YAML 1.2
+---
+hue_low: 52
+hue_high: 107
+s_min: 0
+v_min: 29
+ball2_hue_low: 89
+ball2_hue_high: 115
+ball2_s_min: 0
+ball2_v_min: 67
+gain: 37
+exposure: 158
+wb_r: 100
+wb_g: 100
+wb_b: 100
+offset_x_cm: 0
+height_offset_cm: 110
+offset_z_cm: 0
+invert_x: 0
+invert_y: 0
+invert_z: 0
+ball_diameter_mm: 30.
+ball2_diameter_mm: 30.
+circle_method: 2
+undistort_enabled: 1
+show_hud: 1

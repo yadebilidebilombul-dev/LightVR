@@ -1,0 +1,3 @@
+[submodule "OpticalMoves/third_party/PS3EYEDriver"]
+	path = OpticalMoves/third_party/PS3EYEDriver
+	url = https://github.com/inspirit/PS3EYEDriver.git

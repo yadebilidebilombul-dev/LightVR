@@ -11,6 +11,8 @@
 #include <memory>
 #include <thread>
 
+#include "tracking/hmd_shm_writer.h"
+
 namespace lightvr {
 
 // Refactored SteamVR HMD driver composing PoseTracker, VideoPipeline, and TransportManager.
@@ -67,6 +69,9 @@ private:
     std::atomic<uint64_t> presentCounter_{0};
     std::chrono::steady_clock::time_point lastVsyncTime_{std::chrono::steady_clock::now()};
     std::thread poseThread_;
+
+    // Debug: expose HMD pose to external tools via shared memory
+    HmdShmWriter hmdShmWriter_;
 };
 
 } // namespace lightvr

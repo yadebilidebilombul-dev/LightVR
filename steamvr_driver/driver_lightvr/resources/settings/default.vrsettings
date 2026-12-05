@@ -4,7 +4,8 @@
     "serial_number": "LightVR-0001",
     "model_number": "LightVR-HMD",
     "enable_controllers": false,
-    "ipd_mm": 63.0
+    "ipd_mm": 63.0,
+    "head_model": false
   },
   "lightvr_display": {
     "window_x": 0,

@@ -7,10 +7,10 @@
 // WIFI
 // ============================================================
 
-const char* WIFI_SSID   = "ELTX-2.4GHz_WiFi_2830";
-const char* WIFI_PASS   = "TG22026307";
+const char* WIFI_SSID   = "YOUR_WIFI_SSID";
+const char* WIFI_PASS   = "YOUR_WIFI_PASSWORD";
 
-const char* TARGET_IP   = "192.168.0.32";
+const char* TARGET_IP   = "192.168.0.100";
 const uint16_t TARGET_PORT = 4210;
 
 WiFiUDP udp;

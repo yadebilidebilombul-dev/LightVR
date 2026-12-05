@@ -1,5 +1,6 @@
 #include "hmd_device_driver.h"
 #include "driverlog.h"
+// hmd_shm_writer.h already included via hmd_device_driver.h → tracking/hmd_shm_writer.h
 
 #include <algorithm>
 #include <chrono>
@@ -73,6 +74,7 @@ vr::EVRInitError LightVRHmdDriver::Activate(vr::TrackedDeviceIndex_t unObjectId)
 
     active_.store(true);
     lastVsyncTime_ = std::chrono::steady_clock::now();
+    hmdShmWriter_.Open();
     poseThread_ = std::thread(&LightVRHmdDriver::PoseLoop, this);
 
     DriverLog("LightVRHmdDriver: Activated (%ux%u @ %ufps, scale=%.2f, ipd=%.1fmm, controllers=%d)",
@@ -86,6 +88,7 @@ void LightVRHmdDriver::Deactivate() {
     if (poseThread_.joinable()) {
         poseThread_.join();
     }
+    hmdShmWriter_.Close();
     if (transportManager_) {
         transportManager_->Stop();
         transportManager_.reset();
@@ -104,8 +107,9 @@ void LightVRHmdDriver::EnterStandby() {
 void LightVRHmdDriver::ProcessEvent(const vr::VREvent_t& vrEvent) {
     if (vrEvent.eventType == vr::VREvent_SeatedZeroPoseReset ||
         vrEvent.eventType == vr::VREvent_StandingZeroPoseReset) {
-        poseTracker_.Recenter();
-        DriverLog("LightVRHmdDriver: SteamVR requested seated/standing recenter");
+        // SteamVR already updates its own seated/standing zero pose from the current HMD pose;
+        // calling poseTracker_.Recenter() here would double-apply the yaw offset.
+        DriverLog("LightVRHmdDriver: SteamVR seated/standing zero pose reset observed");
     }
 }
 
@@ -183,7 +187,7 @@ vr::DriverPose_t LightVRHmdDriver::GetPose() {
     pose.poseIsValid = true;
     pose.deviceIsConnected = true;
     pose.result = vr::TrackingResult_Running_OK;
-    pose.shouldApplyHeadModel = true;
+    pose.shouldApplyHeadModel = config_.headModel;
     pose.poseTimeOffset = 0.0;
     return pose;
 }
@@ -193,6 +197,15 @@ void LightVRHmdDriver::PoseLoop() {
         if (deviceIndex_ != vr::k_unTrackedDeviceIndexInvalid) {
             const vr::DriverPose_t pose = GetPose();
             vr::VRServerDriverHost()->TrackedDevicePoseUpdated(deviceIndex_, pose, sizeof(pose));
+            // Publish to debug SHM so external tools can visualise
+            hmdShmWriter_.Write(
+                static_cast<float>(pose.vecPosition[0]),
+                static_cast<float>(pose.vecPosition[1]),
+                static_cast<float>(pose.vecPosition[2]),
+                static_cast<float>(pose.qRotation.w),
+                static_cast<float>(pose.qRotation.x),
+                static_cast<float>(pose.qRotation.y),
+                static_cast<float>(pose.qRotation.z));
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(4));
     }

@@ -11,6 +11,13 @@
         "device_class": "HMD",
         "input_profile": "{lightvr}/input/lightvr_profile.json"
       }
+    ],
+    "controller": [
+      {
+        "model": "LightVR Controller",
+        "device_class": "controller",
+        "input_profile": "{lightvr}/input/lightvr_controller_profile.json"
+      }
     ]
   }
 }

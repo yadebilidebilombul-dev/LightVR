@@ -17,7 +17,8 @@ struct DriverConfig {
     std::string serialNumber = "LightVR-0001";
     std::string modelNumber = "LightVR-HMD";
     bool enableControllers = false;
-    float ipdMm = 63.0f;
+    float ipdMm = 73.0f;
+    bool headModel = false;
 
     // [lightvr_display]
     int32_t windowX = 0;

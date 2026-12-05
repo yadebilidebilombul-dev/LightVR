@@ -62,3 +62,11 @@ venv/
 *.tmp
 adbLongLog.txt
 hs_err_pid*.log
+
+# FreeCAD backups & generated build scripts
+*.FCBak
+Light3Ds/**/build_*.py
+Light3Ds/LightHMD/Maket/shalash.py
+
+# Debug camera snapshots
+OpticalMoves/*snapshot*.png

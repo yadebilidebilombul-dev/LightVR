@@ -22,6 +22,6 @@ public:
     void Cleanup() override;
 
 private:
-    std::unique_ptr<LightVRHmdDriver> hmd_device_;
-    std::unique_ptr<LightVRControllerDriver> controller_device_;
+    std::unique_ptr<lightvr::LightVRHmdDriver>        hmd_device_;
+    std::unique_ptr<lightvr::LightVRControllerDriver> controller_device_;
 };

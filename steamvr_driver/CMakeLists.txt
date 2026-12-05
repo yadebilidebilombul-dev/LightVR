@@ -37,7 +37,10 @@ add_library(${DRIVER_NAME} SHARED
     src/hmd_driver_factory.cpp
     src/device_provider.cpp
     src/driverlog.cpp
+    # Controller: 6DoF via SHM (OpticalMoves ball) + ESP32 binary UDP quat
     src/controller_device_driver.cpp
+    src/tracking/ball_shm_reader.cpp
+    src/tracking/esp32_imu_receiver.cpp
     src/config/driver_config.cpp
     src/hmd_device_driver.cpp
     src/video/d3d11_capture.cpp
